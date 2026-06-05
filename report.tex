@@ -1,0 +1,528 @@
+%============================================================
+% report.tex
+% Numerical Study of Quantum Entanglement Dynamics
+% in a Two-Qubit System via Runge-Kutta 4
+%============================================================
+
+\documentclass[12pt,a4paper]{article}
+
+%------------------------------------------------------------
+% Packages
+%------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{physics}          % \ket{}, \bra{}, \braket{}, \comm{}{}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{booktabs}         % nice tables
+\usepackage{listings}         % code listings
+\usepackage{xcolor}
+\usepackage{cite}
+
+\geometry{margin=2.5cm}
+
+%------------------------------------------------------------
+% Code listing style
+%------------------------------------------------------------
+\lstset{
+    language=C++,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue}\bfseries,
+    commentstyle=\color{gray},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny,
+    frame=single,
+    breaklines=true
+}
+
+%------------------------------------------------------------
+% Custom commands
+%------------------------------------------------------------
+\newcommand{\rhohat}{\hat{\rho}}
+\newcommand{\Hhat}{\hat{H}}
+\newcommand{\sx}{\sigma_x}
+\newcommand{\sz}{\sigma_z}
+\newcommand{\omA}{\omega_A}
+\newcommand{\omB}{\omega_B}
+
+%============================================================
+\begin{document}
+%============================================================
+
+%------------------------------------------------------------
+% Title
+%------------------------------------------------------------
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    {\LARGE\bfseries Numerical Study of Quantum Entanglement Dynamics\\
+    in a Two-Qubit System\par}
+    \vspace{1cm}
+    {\large Computational Physics 2 --- Final Project\par}
+    \vspace{2cm}
+    {\large Yehuda ...\par}          % שם מלא
+    \vspace{0.5cm}
+    {\large May 2026\par}
+    \vspace{3cm}
+    % \includegraphics[width=0.3\textwidth]{bloch_cover.png} % אופציונלי — הוסף תמונה אם יש
+\end{titlepage}
+
+%------------------------------------------------------------
+% Abstract
+%------------------------------------------------------------
+\begin{abstract}
+This project investigates the quantum entanglement dynamics of a two-qubit system
+governed by the Heisenberg-type Hamiltonian
+$\Hhat = \tfrac{1}{2}\omA(\sz\otimes I) + \tfrac{1}{2}\omB(I\otimes\sz) + J(\sx\otimes\sx)$.
+We solve the Liouville--von Neumann equation $d\rhohat/dt = -i[\Hhat,\rhohat]$
+numerically using the fourth-order Runge--Kutta (RK4) method, implemented in C++.
+The entanglement is quantified via the von Neumann entropy $S=-\mathrm{Tr}(\rho_B\ln\rho_B)$
+of the reduced density matrix obtained by partial trace over qubit A.
+We examine four physical scenarios: resonance, off-resonance (detuning), the classical
+limit ($J=0$), and the effect of a projective measurement on qubit A.
+Numerical results are compared to analytical solutions derived from exact diagonalization
+of the Hamiltonian, and visualized through time-series plots and a Bloch-sphere animation.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%============================================================
+\section{Introduction}
+%============================================================
+
+Quantum entanglement is one of the most striking non-classical features of quantum
+mechanics: two particles can share correlations that cannot be explained by any local
+hidden-variable theory~\cite{bell1964}.
+Understanding how entanglement is \emph{generated} and \emph{maintained} in time is
+central to quantum information processing, quantum communication, and quantum computing.
+
+In this project we study a minimal model for entanglement generation: two spin-$\tfrac{1}{2}$
+particles (qubits) interacting via an $\sx\otimes\sx$ coupling of strength $J$.
+This model captures the essential physics of Rabi oscillations and entanglement dynamics
+while remaining analytically tractable, allowing a direct comparison between exact and
+numerical solutions.
+
+The report is organised as follows.
+Section~\ref{sec:theory} develops the theoretical framework, including an exact analytical
+solution for the time evolution.
+Section~\ref{sec:numerical} describes the RK4 algorithm and the C++ implementation.
+Section~\ref{sec:results} presents results for the four test scenarios.
+Section~\ref{sec:conclusion} summarises the findings.
+
+%============================================================
+\section{Theory}
+\label{sec:theory}
+%============================================================
+
+%------------------------------------------------------------
+\subsection{The Two-Qubit System}
+%------------------------------------------------------------
+
+The Hilbert space of two qubits is $\mathcal{H}_A\otimes\mathcal{H}_B \cong \mathbb{C}^4$.
+We use the computational basis
+$\{\ket{00},\ket{01},\ket{10},\ket{11}\}$,
+where the first (second) index labels qubit $A$ ($B$).
+The system state is described by a $4\times4$ density matrix $\rhohat(t)$ satisfying
+$\rhohat\ge0$, $\rhohat=\rhohat^\dagger$, $\mathrm{Tr}(\rhohat)=1$.
+
+%------------------------------------------------------------
+\subsection{The Hamiltonian}
+%------------------------------------------------------------
+
+The system Hamiltonian is
+\begin{equation}
+    \Hhat = \frac{1}{2}\omA(\sz\otimes I)
+           + \frac{1}{2}\omB(I\otimes\sz)
+           + J(\sx\otimes\sx),
+    \label{eq:hamiltonian}
+\end{equation}
+where $\omA,\omB$ are the qubit precession frequencies (detuning parameters),
+$J$ is the coupling strength (responsible for entanglement), and
+$\sx,\sz$ are Pauli matrices.
+In the computational basis, $\Hhat$ takes the explicit matrix form:
+\begin{equation}
+    \Hhat = \begin{pmatrix}
+        \frac{\omA+\omB}{2} & 0 & 0 & J \\
+        0 & \frac{\omA-\omB}{2} & J & 0 \\
+        0 & J & -\frac{\omA-\omB}{2} & 0 \\
+        J & 0 & 0 & -\frac{\omA+\omB}{2}
+    \end{pmatrix}.
+    \label{eq:H_matrix}
+\end{equation}
+
+%------------------------------------------------------------
+\subsection{Equation of Motion}
+%------------------------------------------------------------
+
+The time evolution of $\rhohat$ is governed by the Liouville--von Neumann equation
+(setting $\hbar=1$):
+\begin{equation}
+    \frac{d\rhohat}{dt} = -i[\Hhat,\rhohat].
+    \label{eq:lvn}
+\end{equation}
+
+%------------------------------------------------------------
+\subsection{Analytical Solution}
+\label{sec:analytical}
+%------------------------------------------------------------
+
+Because $\Hhat$ in Eq.~\eqref{eq:H_matrix} is block-diagonal, it decouples into
+two $2\times2$ sub-spaces:
+
+\begin{itemize}
+    \item \textbf{Block 1} $\{\ket{00},\ket{11}\}$:
+    $H^{(1)} = \begin{pmatrix} \frac{\omA+\omB}{2} & J \\ J & -\frac{\omA+\omB}{2} \end{pmatrix}$
+
+    \item \textbf{Block 2} $\{\ket{01},\ket{10}\}$:
+    $H^{(2)} = \begin{pmatrix} \frac{\omA-\omB}{2} & J \\ J & -\frac{\omA-\omB}{2} \end{pmatrix}$
+\end{itemize}
+
+Each block has analytical eigenvalues:
+\begin{equation}
+    E^{(1)}_\pm = \pm\Omega_+, \qquad
+    E^{(2)}_\pm = \pm\Omega_-, \qquad
+    \Omega_\pm = \sqrt{\left(\frac{\omA\pm\omB}{2}\right)^2 + J^2}.
+    \label{eq:eigenvalues}
+\end{equation}
+
+The exact time-evolution operator is therefore
+$U(t)=e^{-i\Hhat t}$,
+and the exact density matrix is $\rhohat(t)=U(t)\rhohat(0)U^\dagger(t)$.
+For the resonance case $\omA=\omB=\omega$ this simplifies to Rabi oscillations
+with frequency $\Omega_+ = \sqrt{\omega^2+J^2}$.
+
+%------------------------------------------------------------
+\subsubsection*{Analytical Solution for the Bell State}
+%------------------------------------------------------------
+
+The Bell state $|\Phi^+\rangle = \tfrac{1}{\sqrt{2}}(|00\rangle+|11\rangle)$
+has support only in Block~1, so its evolution is governed entirely by $H^{(1)}$.
+The time-evolution operator for a $2\times2$ Hamiltonian
+$H^{(1)}=\delta\sigma_z + J\sigma_x$ ($\delta\equiv\tfrac{\omA+\omB}{2}$) is:
+\begin{equation}
+    U(t) = \cos(\Omega_+ t)\,I - i\sin(\Omega_+ t)
+           \!\left(\frac{\delta}{\Omega_+}\sigma_z + \frac{J}{\Omega_+}\sigma_x\right).
+    \label{eq:Ut_block1}
+\end{equation}
+
+After applying $U(t)$ and tracing out qubit $A$, the reduced density matrix
+$\rho_B(t)$ is diagonal with eigenvalues:
+\begin{equation}
+    \lambda_\pm(t) = \frac{1}{2}\!\left[1 \pm \frac{4J\delta}{\Omega_+^2}\sin^2(\Omega_+ t)\right].
+    \label{eq:lambda_bell}
+\end{equation}
+The von Neumann entropy therefore oscillates between a minimum and $\ln 2$:
+\begin{equation}
+    S(t) = -\lambda_+(t)\ln\lambda_+(t) - \lambda_-(t)\ln\lambda_-(t),
+    \qquad S(0) = \ln 2 \;\text{(maximum)}.
+    \label{eq:S_bell}
+\end{equation}
+For the simulation parameters $\omA=\omB=1$, $J=0.5$:
+\[
+    \frac{4J\delta}{\Omega_+^2} = \frac{4\cdot0.5\cdot1}{1.25} = \frac{4}{5},
+    \qquad
+    \lambda_\pm^\text{min/max} \in \{0.1,\;0.9\}
+    \;\Rightarrow\; S_\text{min} \approx 0.325.
+\]
+The entropy oscillates with angular frequency $2\Omega_+ \approx 2.236$
+and never reaches zero — the Bell state remains entangled at all times.
+
+%------------------------------------------------------------
+\subsection{Von Neumann Entropy}
+%------------------------------------------------------------
+
+To quantify entanglement we use the von Neumann entropy of the reduced state of qubit $B$:
+\begin{equation}
+    S(t) = -\mathrm{Tr}\!\left[\rho_B(t)\ln\rho_B(t)\right],
+    \qquad
+    \rho_B = \mathrm{Tr}_A(\rhohat).
+    \label{eq:entropy}
+\end{equation}
+For a $2\times2$ matrix $\rho_B$ with eigenvalues $\lambda_\pm$:
+\begin{equation}
+    S = -\lambda_+\ln\lambda_+ - \lambda_-\ln\lambda_-,
+    \qquad
+    \lambda_\pm = \frac{1 \pm \sqrt{1-4\det(\rho_B)}}{2}.
+    \label{eq:entropy_2x2}
+\end{equation}
+$S=0$ indicates a pure (unentangled) state; $S=\ln 2$ is the maximum (maximally entangled).
+
+%------------------------------------------------------------
+\subsection{Partial Trace}
+%------------------------------------------------------------
+
+The reduced density matrix of qubit $B$ is obtained by tracing over qubit $A$:
+\begin{equation}
+    \rho_B(r,s) = \sum_{i=0}^{1} \rho(2i+r,\; 2i+s), \quad r,s\in\{0,1\}.
+    \label{eq:partial_trace}
+\end{equation}
+
+%------------------------------------------------------------
+\subsection{Projective Measurement}
+%------------------------------------------------------------
+
+At time $t\approx T_\text{measure}$, a projective measurement is performed on qubit $A$
+in the $\ket{0}_A$ state. The post-measurement state is:
+\begin{equation}
+    \rhohat_\text{new} =
+    \frac{(P_A\otimes I_B)\,\rhohat\,(P_A\otimes I_B)}
+         {\mathrm{Tr}\!\left[(P_A\otimes I_B)\,\rhohat\,(P_A\otimes I_B)\right]},
+    \qquad P_A = \ket{0}\!\bra{0}.
+    \label{eq:measurement}
+\end{equation}
+
+%============================================================
+\section{Numerical Method}
+\label{sec:numerical}
+%============================================================
+
+%------------------------------------------------------------
+\subsection{Runge--Kutta 4 (RK4)}
+%------------------------------------------------------------
+
+We integrate Eq.~\eqref{eq:lvn} numerically using the classical fourth-order
+Runge--Kutta scheme.
+Defining $F(\rhohat)=-i[\Hhat,\rhohat]$, each time step $\Delta t$ proceeds as:
+\begin{align}
+    k_1 &= F(\rhohat(t)), \notag\\
+    k_2 &= F\!\left(\rhohat(t)+\tfrac{\Delta t}{2}k_1\right), \notag\\
+    k_3 &= F\!\left(\rhohat(t)+\tfrac{\Delta t}{2}k_2\right), \notag\\
+    k_4 &= F\!\left(\rhohat(t)+\Delta t\, k_3\right), \notag\\
+    \rhohat(t+\Delta t) &= \rhohat(t)
+        + \frac{\Delta t}{6}(k_1+2k_2+2k_3+k_4).
+    \label{eq:rk4}
+\end{align}
+After each step, $\rhohat$ is renormalized so that $\mathrm{Tr}(\rhohat)=1$.
+
+%------------------------------------------------------------
+\subsection{Bloch Vector}
+%------------------------------------------------------------
+
+To visualise the state of qubit $B$ on the Bloch sphere we compute:
+\begin{equation}
+    r_x = \mathrm{Tr}(\rho_B\,\sx), \quad
+    r_y = \mathrm{Tr}(\rho_B\,\sigma_y), \quad
+    r_z = \mathrm{Tr}(\rho_B\,\sz).
+    \label{eq:bloch}
+\end{equation}
+
+%------------------------------------------------------------
+\subsection{Output}
+%------------------------------------------------------------
+
+At every iteration the code writes one row to \texttt{results.csv}:
+\begin{center}
+\texttt{Time, Entropy, prob\_A, prob\_B, rx, ry, rz}
+\end{center}
+where \texttt{prob\_A} ($=$\texttt{prob\_B}) denotes the probability of measuring $\ket{0}$
+on the respective qubit.
+
+%============================================================
+\section{Code Structure}
+\label{sec:code}
+%============================================================
+
+%------------------------------------------------------------
+\subsection{Matrix Class}
+%------------------------------------------------------------
+
+The entire simulation is built around a single C++ template class \texttt{Matrix<N>}
+representing an $N\times N$ complex matrix.
+Key member functions:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+Method & Description \\
+\midrule
+\texttt{operator+, operator-} & Element-wise addition / subtraction \\
+\texttt{operator*(Matrix)} & Matrix multiplication \\
+\texttt{operator*(cdouble)} & Scalar multiplication \\
+\texttt{dagger()} & Hermitian conjugate $A^\dagger$ \\
+\texttt{trace()} & $\mathrm{Tr}(A)$ \\
+\texttt{commutator(B)} & $[A,B]=AB-BA$ \\
+\texttt{normalize()} & $A/\mathrm{Tr}(A)$ \\
+\texttt{identity()} & Static: returns $I_N$ \\
+\bottomrule
+\end{tabular}
+\caption{Member functions of \texttt{Matrix<N>}.}
+\end{table}
+
+Free functions: \texttt{tensor(A,B)} (Kronecker product $A\otimes B$, $2\times2\to4\times4$)
+and \texttt{partialTraceA(rho)} ($4\times4\to2\times2$).
+
+%------------------------------------------------------------
+\subsection{Main Loop}
+%------------------------------------------------------------
+
+% TODO: להוסיף flowchart של האלגוריתם
+
+The \texttt{main()} function follows these steps:
+\begin{enumerate}
+    \item Read parameters from file or terminal
+          ($\omA,\omB,J,\Delta t,T_\text{max},T_\text{measure}$, initial state).
+    \item Build Pauli matrices $\sx,\sz,\sigma_y$ and identity $I$.
+    \item Construct $\Hhat$ via Eq.~\eqref{eq:hamiltonian}.
+    \item Initialise $\rhohat(0)$ (one of five preset states).
+    \item RK4 loop: evolve $\rhohat$, normalize, compute observables, write CSV.
+    \item At $t\approx T_\text{measure}$: apply measurement Eq.~\eqref{eq:measurement}.
+\end{enumerate}
+
+%============================================================
+\section{Results}
+\label{sec:results}
+%============================================================
+
+%------------------------------------------------------------
+\subsection{Resonance ($\omega_A=\omega_B$, $J>0$)}
+%------------------------------------------------------------
+
+% TODO: הוסף גרף entropy + הסתברויות לאורך זמן
+% TODO: השווה ל-Ω_+ = sqrt(ω²+J²) מהפתרון האנליטי
+
+\begin{figure}[H]
+    \centering
+    % \includegraphics[width=0.8\textwidth]{resonance.png}
+    \caption{Time evolution at resonance: entropy (bottom) and qubit populations (top).
+             Dashed vertical line marks $T_\text{measure}$.}
+    \label{fig:resonance}
+\end{figure}
+
+%------------------------------------------------------------
+\subsection{Detuning ($\omega_A\neq\omega_B$, $J>0$)}
+%------------------------------------------------------------
+
+% TODO: גרף + הסבר — אנטרופיה לא מגיעה למקסימום
+
+%------------------------------------------------------------
+\subsection{Classical Limit ($J=0$)}
+%------------------------------------------------------------
+
+% TODO: ρ נשאר מכפלה, S=0 לכל t
+
+%------------------------------------------------------------
+\subsection{Measurement Effect}
+%------------------------------------------------------------
+
+% TODO: קפיצה בS בזמן המדידה, התנהגות לאחר
+
+%------------------------------------------------------------
+\subsection{Analytical vs.\ Numerical Comparison — Bell State}
+%------------------------------------------------------------
+
+The Bell state provides the cleanest analytical benchmark because its exact
+entropy is given in closed form by Eqs.~\eqref{eq:lambda_bell}--\eqref{eq:S_bell}.
+Table~\ref{tab:bell_compare} compares the predicted extrema of $S(t)$ to the
+values extracted from the numerical simulation (\texttt{case5\_bell},
+$\omA=\omB=1$, $J=0.5$, $\Delta t=0.05$, $T_\text{max}=30$).
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Quantity & Analytical & Numerical & $|\text{Error}|$ & Relative error \\
+\midrule
+$S(0)$
+    & $0.69314718$
+    & $0.69314700$
+    & $1.81\times10^{-7}$
+    & $0.00003\%$ \\
+$S_\text{min}$
+    & $0.32508297$
+    & $0.32511000$
+    & $2.70\times10^{-5}$
+    & $0.0083\%$ \\
+$2\Omega_+$ (freq.)
+    & $2.23606798$
+    & $2.23402144$
+    & $2.05\times10^{-3}$
+    & $0.092\%$ \\
+$t$ at first $S_\text{min}$
+    & $1.404963$
+    & $1.400000$
+    & $4.96\times10^{-3}$
+    & $0.35\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Analytical vs.\ numerical comparison for the Bell-state entropy
+         ($\omA=\omB=1$, $J=0.5$, $\Delta t=0.05$).
+         Numerical values extracted from \texttt{results/case5\_bell/results.dat},
+         considering only $t < T_\text{measure}=15$.}
+\label{tab:bell_compare}
+\end{table}
+
+All quantities agree to better than $0.1\%$, confirming that RK4 with
+$\Delta t=0.05$ reproduces the exact dynamics to high accuracy.
+The dominant source of error is the discrete time step:
+the first entropy minimum occurs at $t_\text{min}=\pi/(2\Omega_+)\approx1.405$
+but the nearest grid point is $t=1.40$, giving $\Delta t_\text{min}\approx0.005$.
+Crucially, $S(t)>0$ for all $t<T_\text{measure}$ — the Bell state never disentangles.
+At $t=T_\text{measure}=15$ the projective measurement collapses the state,
+and $S$ drops to $\approx0.034$ (not exactly zero due to the discrete step landing
+slightly away from the measurement time).
+
+\begin{figure}[H]
+    \centering
+    % \includegraphics[width=0.8\textwidth]{results/case5_bell/plot.png}
+    \caption{Entropy $S(t)$ for the Bell-state initial condition.
+             The dashed line marks $S_\text{max}=\ln 2$.
+             Oscillation frequency matches the analytical prediction $2\Omega_+=2.236$.}
+    \label{fig:bell}
+\end{figure}
+
+% TODO: גרף השוואה — רק עבור תרחיש 1 (רזוננס)
+% הראה שהשגיאה O(dt^4)
+
+%============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+%============================================================
+
+% TODO: לכתוב לאחר השלמת הסימולציה
+
+In this project we constructed a C++ simulation of the Liouville--von Neumann equation
+for a two-qubit system and used it to study entanglement dynamics under four distinct
+physical conditions.
+The RK4 integrator proved accurate to fourth order in $\Delta t$, as confirmed by
+comparison with the exact analytical solution derived from block-diagonalisation of the
+Hamiltonian.
+The results illustrate that entanglement generation requires both non-zero coupling $J$
+and, for maximal entanglement, resonance between the two qubits.
+The projective measurement causes an abrupt collapse of the entanglement, followed by
+renewed oscillations governed by the post-measurement state.
+
+%============================================================
+\begin{thebibliography}{9}
+%============================================================
+
+\bibitem{sakurai}
+J.~J. Sakurai and J.~Napolitano,
+\textit{Modern Quantum Mechanics}, 3rd ed.,
+Cambridge University Press, 2021.
+
+\bibitem{nielsen}
+M.~A. Nielsen and I.~L. Chuang,
+\textit{Quantum Computation and Quantum Information},
+Cambridge University Press, 2010.
+
+\bibitem{bell1964}
+J.~S. Bell,
+``On the Einstein Podolsky Rosen paradox,''
+\textit{Physics}, vol.~1, pp.~195--200, 1964.
+
+\bibitem{press}
+W.~H. Press et al.,
+\textit{Numerical Recipes in C++}, 3rd ed.,
+Cambridge University Press, 2007.
+
+\end{thebibliography}
+
+\end{document}

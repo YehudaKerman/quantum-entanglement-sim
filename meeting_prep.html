@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>הכנה לישיבה — שזירה קוונטית</title>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #0f1117;
+    color: #e0e0e0;
+    line-height: 1.75;
+    padding: 30px 20px;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 2rem;
+    color: #7eb8f7;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #888;
+    margin-bottom: 40px;
+    font-size: 0.95rem;
+  }
+
+  h2 {
+    font-size: 1.35rem;
+    color: #f0a04b;
+    border-bottom: 2px solid #f0a04b44;
+    padding-bottom: 6px;
+    margin: 40px 0 18px;
+  }
+
+  h3 {
+    font-size: 1.05rem;
+    color: #7eb8f7;
+    margin: 22px 0 10px;
+  }
+
+  p { margin-bottom: 12px; }
+
+  .card {
+    background: #1a1d2e;
+    border: 1px solid #2a2d40;
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+
+  .card.highlight {
+    border-color: #f0a04b55;
+    background: #1e1a10;
+  }
+
+  .card.blue {
+    border-color: #7eb8f755;
+    background: #0d1a2e;
+  }
+
+  .card.green {
+    border-color: #5ec46455;
+    background: #0d1e10;
+  }
+
+  .card.red {
+    border-color: #e05c5c55;
+    background: #1e0d0d;
+  }
+
+  .math-block {
+    background: #12151f;
+    border-right: 3px solid #f0a04b;
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin: 14px 0;
+    font-size: 1.05rem;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 0.93rem;
+  }
+  th {
+    background: #2a2d40;
+    color: #f0a04b;
+    padding: 10px 14px;
+    text-align: right;
+  }
+  td {
+    padding: 9px 14px;
+    border-bottom: 1px solid #2a2d40;
+  }
+  tr:hover td { background: #1e2133; }
+
+  code {
+    background: #1e2133;
+    color: #7eb8f7;
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-family: 'Consolas', monospace;
+    font-size: 0.92em;
+  }
+
+  pre {
+    background: #12151f;
+    border: 1px solid #2a2d40;
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-family: 'Consolas', monospace;
+    font-size: 0.88rem;
+    color: #b0d4ff;
+    overflow-x: auto;
+    line-height: 1.6;
+    margin: 14px 0;
+  }
+  pre .comment { color: #556b55; }
+  pre .kw      { color: #f0a04b; }
+  pre .val     { color: #5ec464; }
+
+  .tag {
+    display: inline-block;
+    background: #7eb8f722;
+    color: #7eb8f7;
+    border: 1px solid #7eb8f744;
+    border-radius: 20px;
+    padding: 2px 12px;
+    font-size: 0.82rem;
+    margin-left: 8px;
+  }
+  .tag.orange { background: #f0a04b22; color: #f0a04b; border-color: #f0a04b44; }
+  .tag.green  { background: #5ec46422; color: #5ec464; border-color: #5ec46444; }
+
+  .tip {
+    background: #1a2a1a;
+    border: 1px solid #5ec46444;
+    border-radius: 8px;
+    padding: 12px 18px;
+    margin: 16px 0;
+    font-size: 0.93rem;
+  }
+  .tip::before {
+    content: "💡 ";
+  }
+
+  .warn {
+    background: #2a1a10;
+    border: 1px solid #f0a04b55;
+    border-radius: 8px;
+    padding: 12px 18px;
+    margin: 16px 0;
+    font-size: 0.93rem;
+  }
+  .warn::before {
+    content: "⚠️ ";
+  }
+
+  .toc {
+    background: #1a1d2e;
+    border: 1px solid #2a2d40;
+    border-radius: 10px;
+    padding: 20px 28px;
+    margin-bottom: 36px;
+  }
+  .toc h3 { margin-top: 0; color: #e0e0e0; font-size: 1rem; }
+  .toc ol { padding-right: 20px; }
+  .toc li { margin: 6px 0; }
+  .toc a  { color: #7eb8f7; text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+
+  hr { border: none; border-top: 1px solid #2a2d40; margin: 36px 0; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>שזירה קוונטית — פיזיקה חישובית 2</h1>
+  <p class="subtitle">הכנה לישיבה עם המרצה · 2026-06-02</p>
+
+  <div class="toc">
+    <h3>תוכן עניינים</h3>
+    <ol>
+      <li><a href="#pauli">מטריצות פאולי</a></li>
+      <li><a href="#hamiltonian">ההמילטוניאן — בניה ומשמעות</a></li>
+      <li><a href="#liouville">משוואת ליובל–פון נוימן</a></li>
+      <li><a href="#rk4">RK4 — שיטת רונגה-קוטה מסדר 4</a></li>
+      <li><a href="#entropy">אנטרופיה של פון נוימן</a></li>
+      <li><a href="#measurement">מדידה פרויקטיבית</a></li>
+      <li><a href="#scenarios">תרחישי הסימולציה</a></li>
+    </ol>
+  </div>
+
+  <!-- ====== PAULI ====== -->
+  <h2 id="pauli">1. מטריצות פאולי</h2>
+
+  <p>
+    מטריצות פאולי הן שלוש מטריצות 2×2 שמייצגות את שלושת צירי הספין של קיוביט יחיד.
+    כל אחת מייצגת כיוון מדידה שונה במרחב.
+  </p>
+
+  <div class="math-block">
+    \[
+      \sigma_x = \begin{pmatrix}0&1\\1&0\end{pmatrix}, \qquad
+      \sigma_y = \begin{pmatrix}0&-i\\i&0\end{pmatrix}, \qquad
+      \sigma_z = \begin{pmatrix}1&0\\0&-1\end{pmatrix}
+    \]
+  </div>
+
+  <div class="card">
+    <table>
+      <tr><th>מטריצה</th><th>פעולה פיזיקלית</th><th>ערכים עצמיים</th></tr>
+      <tr>
+        <td><strong>σz</strong></td>
+        <td>מודדת ספין בציר Z — הבסיס הרגיל. |0⟩ = ספין-למעלה, |1⟩ = ספין-למטה</td>
+        <td>±1 עם וקטורים עצמיים |0⟩, |1⟩</td>
+      </tr>
+      <tr>
+        <td><strong>σx</strong></td>
+        <td>מחליפה בין |0⟩ ל-|1⟩ — "ספין-היפוך". בהמילטוניאן שלנו: מייצגת את <strong>האינטראקציה בין שני קיוביטים</strong></td>
+        <td>±1 עם וקטורים |+⟩, |−⟩</td>
+      </tr>
+      <tr>
+        <td><strong>σy</strong></td>
+        <td>כמו σx עם פאזה רבעית — מסובבת סביב ציר Y. משמשת לחישוב וקטור הבלוך</td>
+        <td>±1</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="tip">
+    לכל מטריצת פאולי: ערכים עצמיים ±1, עקבה = 0, דטרמיננטה = −1, והיא הרמיטיאנית ואוניטרית גם יחד.
+  </div>
+
+  <!-- ====== HAMILTONIAN ====== -->
+  <h2 id="hamiltonian">2. ההמילטוניאן</h2>
+
+  <p>ההמילטוניאן של מערכת שני קיוביטים עם קצב קישור J:</p>
+
+  <div class="math-block">
+    \[
+      H = \frac{\omega_A}{2}(\sigma_z \otimes I) \;+\; \frac{\omega_B}{2}(I \otimes \sigma_z) \;+\; J(\sigma_x \otimes \sigma_x)
+    \]
+  </div>
+
+  <div class="card blue">
+    <h3>מכפלת טנסור (⊗)</h3>
+    <p>
+      כשיש שני קיוביטים, המרחב המשותף הוא 4 מימדי: {|00⟩, |01⟩, |10⟩, |11⟩}.
+      כדי שאופרטור שפועל רק על קיוביט A יפעל נכון במרחב הגדול — עושים:
+    </p>
+    <div class="math-block">
+      \[A_A \otimes I_B \qquad \Longrightarrow \qquad \text{"תפעיל } A \text{ על A, ועל B אל תגע"}\]
+    </div>
+    <p>
+      תוצאה: מטריצה 4×4. כך <code>σz ⊗ I</code> = מדידת ציר Z של A בלבד.
+    </p>
+  </div>
+
+  <div class="card">
+    <table>
+      <tr><th>איבר</th><th>משמעות</th></tr>
+      <tr>
+        <td>\(\frac{\omega_A}{2}(\sigma_z \otimes I)\)</td>
+        <td>אנרגיית ה"פרצסיה" של קיוביט A — תדירות לרמור. ωA הוא תדר הספין.</td>
+      </tr>
+      <tr>
+        <td>\(\frac{\omega_B}{2}(I \otimes \sigma_z)\)</td>
+        <td>אנרגיית הפרצסיה של קיוביט B</td>
+      </tr>
+      <tr>
+        <td>\(J(\sigma_x \otimes \sigma_x)\)</td>
+        <td><strong>אינטראקציה.</strong> J = עוצמת הקישור. כשJ≠0 הקיוביטים "מדברים" ונוצרת שזירה.</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="tip">
+    כשJ=0 — כל קיוביט סובב עצמאית, אין שזירה, S=0 לתמיד.<br>
+    כשωA=ωB (רזוננס) — האינטראקציה הכי יעילה, שזירה מקסימלית.
+  </div>
+
+  <h3>במטריצה מפורשת (J=0.5, ωA=ωB=1):</h3>
+  <div class="math-block">
+    \[
+      H = \begin{pmatrix}
+        \frac{\omega_A+\omega_B}{2} & 0 & 0 & J \\
+        0 & \frac{\omega_A-\omega_B}{2} & J & 0 \\
+        0 & J & \frac{\omega_B-\omega_A}{2} & 0 \\
+        J & 0 & 0 & -\frac{\omega_A+\omega_B}{2}
+      \end{pmatrix}
+    \]
+  </div>
+
+  <!-- ====== LIOUVILLE ====== -->
+  <h2 id="liouville">3. משוואת ליובל–פון נוימן</h2>
+
+  <p>
+    במקום לעקוב אחרי וקטור מצב |ψ⟩, עובדים עם <strong>מטריצת הצפיפות</strong> ρ — כי היא מתארת גם מצבים מעורבים.
+  </p>
+
+  <div class="math-block">
+    \[\frac{d\rho}{dt} = -i[H,\,\rho] = -i(H\rho - \rho H)\]
+  </div>
+
+  <div class="card highlight">
+    <h3>למה זה אנלוגי לניוטון?</h3>
+    <p>
+      בקלאסיקה: <code>dx/dt = v</code> — מצב משתנה לפי הכוח.<br>
+      בקוונטים: ρ משתנה לפי הקומוטטור עם H. אם [H,ρ]=0 — אין שינוי (מצב עצמי של H).
+    </p>
+  </div>
+
+  <p>
+    בקוד: <code>drhodt(rho, H)</code> מחזירה את <code>−i·[H, ρ]</code>.
+    זוהי ה-"נגזרת" שמזינים ל-RK4.
+  </p>
+
+  <!-- ====== RK4 ====== -->
+  <h2 id="rk4">4. RK4 — Runge-Kutta מסדר 4</h2>
+
+  <p>
+    יש לנו משוואה דיפרנציאלית: <code>dρ/dt = f(ρ)</code>.
+    לא ניתן לפתור אנליטית — פותרים נומרית בצעדים קטנים של גודל dt.
+  </p>
+
+  <h3>הבעיה עם Euler פשוט</h3>
+  <p>
+    Euler לוקח רק את השיפוע <em>בהתחלת</em> הצעד: <code>ρ(t+dt) = ρ(t) + dt·f(ρ)</code>.
+    השגיאה מצטברת כ-O(dt) — מהר מאוד.
+  </p>
+
+  <h3>הפתרון: 4 הערכות שיפוע</h3>
+
+  <pre><span class="comment">% f(ρ) = −i[H,ρ]  — הנגזרת</span>
+
+k1 = f(ρ)                  <span class="comment">← שיפוע בתחילת הצעד</span>
+k2 = f(ρ + k1·dt/2)        <span class="comment">← שיפוע באמצע (מוערך עם k1)</span>
+k3 = f(ρ + k2·dt/2)        <span class="comment">← שיפוע באמצע (מוערך עם k2)</span>
+k4 = f(ρ + k3·dt)          <span class="comment">← שיפוע בסוף הצעד</span>
+
+ρ(t+dt) = ρ(t) + (k1 + 2·k2 + 2·k3 + k4) · dt/6</pre>
+
+  <div class="card green">
+    <h3>הממוצע המשוקלל</h3>
+    <p>
+      המשקלים 1,2,2,1 לא אקראיים — הם נגזרים מהתפתחות טיילור מסדר 4.
+      האמצע (k2, k3) מקבל משקל כפול כי הוא יותר מייצג.
+    </p>
+    <div class="math-block">
+      \[\text{שגיאה} \sim O(dt^4) \quad \text{לעומת Euler:} \quad O(dt)\]
+    </div>
+    <p>אם dt קטן פי 2 — השגיאה קטנה פי 16. זה כוחו של RK4.</p>
+  </div>
+
+  <h3>תנאי יציבות</h3>
+  <p>גם RK4 מתפוצץ אם dt גדול מדי. תנאי נאות:</p>
+  <div class="math-block">
+    \[dt < \frac{0.1}{E_{\max}}, \qquad E_{\max} = \sqrt{\left(\frac{\omega_A+\omega_B}{2}\right)^2 + J^2}\]
+  </div>
+  <p>
+    Emax היא האנרגיה המקסימלית במערכת — קובעת כמה "מהר" ρ יכולה להשתנות.
+    הקוד בודק זאת בכניסה ועוצר עם שגיאה אם dt גדול מדי.
+  </p>
+
+  <div class="warn">
+    כל ki הוא <strong>מטריצה 4×4</strong> מרכיבה מרוכבת — לא סקלר. הסימון זהה לRK4 רגיל, רק שכל "מספר" הוא מטריצה.
+  </div>
+
+  <!-- ====== ENTROPY ====== -->
+  <h2 id="entropy">5. אנטרופיה של פון נוימן</h2>
+
+  <p>
+    <strong>שאלה:</strong> כמה קיוביט B "לבד" מעורבב — בלי לדעת כלום על A?<br>
+    <strong>תשובה:</strong> אנטרופיה של פון נוימן של המטריצה המצומצמת.
+  </p>
+
+  <h3>שלב 1: עקבה חלקית (Partial Trace)</h3>
+  <p>"שכחו" מקיוביט A — סכמו עליו:</p>
+  <div class="math-block">
+    \[\rho_B = \text{Tr}_A(\rho) \qquad \Longrightarrow \qquad [\rho_B]_{rs} = \rho_{r,s} + \rho_{2+r,\;2+s}\]
+  </div>
+  <p>התוצאה היא מטריצה 2×2 — המצב של B בלבד.</p>
+
+  <h3>שלב 2: ערכים עצמיים של ρB</h3>
+  <p>ρB היא הרמיטיאנית עם Tr=1, אז יש לה שני ערכים עצמיים ממשיים שסכומם 1:</p>
+  <div class="math-block">
+    \[\lambda_{\pm} = \frac{1 \pm \sqrt{1 - 4\det(\rho_B)}}{2}\]
+  </div>
+
+  <h3>שלב 3: האנטרופיה</h3>
+  <div class="math-block">
+    \[S = -\lambda_+ \ln\lambda_+ - \lambda_- \ln\lambda_- \qquad (0\ln 0 \equiv 0)\]
+  </div>
+
+  <div class="card">
+    <table>
+      <tr><th>מצב</th><th>ערכים עצמיים</th><th>S</th><th>פרשנות</th></tr>
+      <tr>
+        <td>|00⟩, J=0</td>
+        <td>λ+=1, λ−=0</td>
+        <td><strong>0</strong></td>
+        <td>אין שזירה — B ידוע בוודאות</td>
+      </tr>
+      <tr>
+        <td>רזוננס מקסימלי</td>
+        <td>λ+≈0.85, λ−≈0.15</td>
+        <td><strong>~0.5</strong></td>
+        <td>שזירה חלקית</td>
+      </tr>
+      <tr>
+        <td>Bell state</td>
+        <td>λ+=λ−=0.5</td>
+        <td><strong>ln(2)≈0.693</strong></td>
+        <td>שזירה מקסימלית — B לא ידוע בכלל</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="tip">
+    S=0 לא אומר שהמצב לא מעניין — אומר שאנחנו יודעים בדיוק מה מצב B. S=ln(2) אומר שB נמצא ב"ערפל" מקסימלי — וזה הסימן לשזירה.
+  </div>
+
+  <!-- ====== MEASUREMENT ====== -->
+  <h2 id="measurement">6. מדידה פרויקטיבית</h2>
+
+  <p>מדידים קיוביט A בבסיס {|0⟩,|1⟩} — מקרינים על |0⟩:</p>
+
+  <div class="math-block">
+    \[
+      P_A = |0\rangle\langle 0| = \begin{pmatrix}1&0\\0&0\end{pmatrix}, \qquad
+      M = P_A \otimes I
+    \]
+    \[
+      \rho_{\text{new}} = \frac{M\,\rho\, M}{\text{Tr}(M\rho M)}
+    \]
+  </div>
+
+  <p>
+    אחרי המדידה: <strong>A קרוס ל-|0⟩</strong>, ו-B קופץ למצב המתאים.
+    אם היו שזורים — גם B "קורס" לאחד ממצביו, והאנטרופיה יורדת בקפיצה.
+  </p>
+
+  <div class="card red">
+    <h3>מה רואים בגרף?</h3>
+    <p>
+      בסרטוני הבלוך: ב-t=T_meas וקטורי A ו-B קופצים לפתע לעמדות קבועות.
+      האנטרופיה צונחת מ-S>0 לS≈0 — הסימן שהשזירה "נשברה" על ידי המדידה.
+    </p>
+  </div>
+
+  <!-- ====== SCENARIOS ====== -->
+  <h2 id="scenarios">7. תרחישי הסימולציה</h2>
+
+  <div class="card">
+    <table>
+      <tr><th>תרחיש</th><th>פרמטרים</th><th>מה מצפים לראות</th></tr>
+      <tr>
+        <td>No Coupling</td>
+        <td>J=0, ωA≠ωB</td>
+        <td>S=0 לתמיד — כל קיוביט סובב עצמאית</td>
+      </tr>
+      <tr>
+        <td>Resonance</td>
+        <td>ωA=ωB=1, J=0.5</td>
+        <td>S עולה ויורד — שזירה אוסלטורית מקסימלית</td>
+      </tr>
+      <tr>
+        <td>Measurement</td>
+        <td>כנ"ל + T_meas=10</td>
+        <td>S בנפילה חדה ב-t=10</td>
+      </tr>
+      <tr>
+        <td>Detuning</td>
+        <td>ωA=1, ωB=5, J=0.2</td>
+        <td>S_max קטן מאוד (~0.028) — ניגוד תדרים מונע שזירה</td>
+      </tr>
+      <tr>
+        <td>Opposite Poles</td>
+        <td>|01⟩ + T_meas=10</td>
+        <td>A מתחיל ב-|0⟩, B ב-|1⟩ — וקטורי בלוך מנוגדים, קפיצה ב-t=10</td>
+      </tr>
+      <tr>
+        <td>Bell State</td>
+        <td>|Φ+⟩ = (|00⟩+|11⟩)/√2</td>
+        <td>S=ln(2) מיד בהתחלה — שזירה מקסימלית מהרגע הראשון</td>
+      </tr>
+    </table>
+  </div>
+
+  <hr>
+
+  <div class="card highlight">
+    <h3>שאלה שכדאי לדעת לענות</h3>
+    <p><strong>"למה מנרמלים את ρ אחרי כל צעד RK4?"</strong></p>
+    <p>
+      שגיאות נומריות קטנות מצטברות ו-Tr(ρ) יכול לסטות מ-1.
+      הנרמול <code>ρ → ρ/Tr(ρ)</code> שומר על הפיזיקה נכונה — ρ חייבת להיות מטריצת צפיפות חוקית.
+    </p>
+  </div>
+
+</div>
+</body>
+</html>

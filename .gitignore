@@ -1,0 +1,9 @@
+entanglement
+*.o
+*.exe
+results/*/results.dat
+results/*/plot.png
+results/*/*.mp4
+results/entropy_comparison.png
+.claude/session-handoff.md
+.claude/session-history/
