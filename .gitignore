@@ -1,0 +1,6 @@
+.env
+*.dat
+results/*.csv
+results/*.mp4
+__pycache__/
+*.pyc
